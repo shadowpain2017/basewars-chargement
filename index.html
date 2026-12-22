@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>BaseWars</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;900&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{width:100%;height:100%;overflow:hidden;color:#fff;font:500 1.9vh Montserrat,Arial}
+body{background:#0d0d10 radial-gradient(circle at 50% 42%,#2c2718,#0d0d10 62%);text-align:center;padding-top:4.5vh}
+h1{font-weight:900;font-size:6vh;letter-spacing:1.4vh;line-height:1}
+#map{color:#d4af37;font-weight:700;margin:1.2vh 0 2.6vh}
+svg{height:58vh;display:block;margin:auto}
+#status{margin-top:3vh;font-weight:700;font-size:2.1vh}
+#foot{position:absolute;left:0;right:0;bottom:4vh;color:#c9c9d0}
+#foot b{color:#d4af37;margin-right:1vh}
+#tip{transition:opacity .5s}
+</style></head><body>
+<h1>BASEWARS</h1><div id="map">True North</div>
+<svg viewBox="0 0 600 600"><defs>
+<linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7dd85"/><stop offset=".5" stop-color="#c99f2e"/><stop offset="1" stop-color="#7d5d12"/></linearGradient>
+<radialGradient id="s" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#5b5c68"/><stop offset=".55" stop-color="#2b2b33"/><stop offset="1" stop-color="#141418"/></radialGradient></defs>
+<circle cx="300" cy="300" r="292" fill="#0a0a0c"/>
+<circle cx="300" cy="300" r="280" fill="none" stroke="#2a2a31" stroke-width="16"/>
+<circle id="arc" cx="300" cy="300" r="280" fill="none" stroke="url(#g)" stroke-width="16" stroke-linecap="round" transform="rotate(-90 300 300)" stroke-dasharray="0 1760"/>
+<circle cx="300" cy="300" r="262" fill="url(#s)" stroke="#000" stroke-width="3"/>
+<g id="bolts"></g>
+<circle cx="300" cy="300" r="206" fill="#18181d" stroke="url(#g)" stroke-width="5"/>
+<g id="dial"></g>
+<circle cx="300" cy="300" r="168" fill="url(#s)"/>
+<g id="wheel"></g>
+<circle cx="300" cy="300" r="66" fill="#111114" stroke="url(#g)" stroke-width="7"/>
+<text id="pct" x="300" y="313" text-anchor="middle" fill="#f3d676" font-size="37" font-weight="900" font-family="Montserrat,Arial">0 %</text></svg>
+<div id="status">Connexion au serveur...</div>
+<div id="foot"><b>ASTUCE</b><span id="tip"></span></div>
+<script>
+function $(i){return document.getElementById(i)}
+function text(i,t){$(i).innerHTML='';$(i).appendChild(document.createTextNode(t))}
+var i,a,s='';
+for(i=0;i<12;i++){a=i*Math.PI/6;s+='<circle cx="'+(300+232*Math.sin(a))+'" cy="'+(300-232*Math.cos(a))+'" r="13" fill="url(#g)"/>'}
+$('bolts').innerHTML=s;s='';
+for(i=0;i<60;i++){a=i%5;s+='<rect x="296" y="104" width="'+(a?8:10)+'" height="'+(a?14:24)+'" fill="#d4af37" opacity="'+(a?0.55:1)+'" transform="rotate('+i*6+' 300 300)"/>'}
+$('dial').innerHTML=s;s='';
+for(i=0;i<6;i++){a=i*Math.PI/3;s+='<rect x="291" y="150" width="18" height="150" rx="9" fill="url(#g)" transform="rotate('+i*60+' 300 300)"/><circle cx="'+(300+150*Math.sin(a))+'" cy="'+(300-150*Math.cos(a))+'" r="17" fill="url(#g)"/>'}
+$('wheel').innerHTML=s;
+
+var tips=[
+"Range tes imprimantes dans le rack : tu collectes tout d'un seul coup.",
+"Appuie sur F3 pour sortir ton téléphone : appels, SMS, banque et bitcoins.",
+"Le drapeau double ton argent et ton XP. Garde-le, ou va le voler !",
+"Plus tu élimines de joueurs sans mourir, plus la prime sur ta tête monte.",
+"Ferme ta maison à clé : chaque porte se verrouille séparément.",
+"Dépose ton argent à l'ATM : en banque, il ne risque rien.",
+"Au prestige, tu gagnes 5 points de compétence à dépenser dans F4."];
+var n=0;
+function tip(){$('tip').style.opacity=0;setTimeout(function(){text('tip',tips[n%tips.length]);n++;$('tip').style.opacity=1},500)}
+tip();setInterval(tip,7000);
+
+var total=0,need=0,shown=0,goal=2;
+function calc(){if(total>0)goal=Math.max(goal,6+84*(1-need/total))}
+setInterval(function(){
+if(total==0&&goal<90)goal+=0.05;
+shown+=(goal-shown)*0.06;
+$('pct').textContent=Math.round(shown)+' %';
+$('arc').setAttribute('stroke-dasharray',17.6*shown+' 1760');
+$('wheel').setAttribute('transform','rotate('+shown*5.4+' 300 300)');
+$('dial').setAttribute('transform','rotate('+(-shown*1.8)+' 300 300)');
+},40);
+
+// fonctions appelees par Garry's Mod
+function GameDetails(name,url,map){text('map',map=='rp_truenorth_v1a'?'True North':map)}
+function SetFilesTotal(v){total=v;calc()}
+function SetFilesNeeded(v){need=v;calc()}
+function DownloadingFile(f){if(need>0){need--;calc()}text('status','Téléchargement : '+f.split('/').pop().substring(0,60))}
+function SetStatusChanged(t){
+if(/workshop/i.test(t))t='Téléchargement du contenu Workshop...';
+else if(/mount/i.test(t))t='Installation des addons...';
+else if(/client info/i.test(t)){t='Derniers réglages...';goal=99}
+else if(/lua/i.test(t)){t='Lancement du jeu...';goal=Math.max(goal,92)}
+else if(/server info/i.test(t)){t='Connexion au serveur...';goal=Math.max(goal,6)}
+text('status',t)}
+</script></body></html>
